@@ -31,7 +31,6 @@ expense-deductibility/
 ├── index.html               Markup. No inline JS, no inline event handlers (CSP-safe).
 ├── styles.css               IRAS-inspired blue palette, mobile-first.
 ├── app.js                   All app logic in one IIFE. Fetches data.json, wires UI.
-├── logo.png                 IRAS logo, 2400×2400 RGBA.
 ├── Deductibility.xlsx       The data. Edit this file to update the app.
 ├── convert.py               Converts Deductibility.xlsx → data.json (runs at Docker build time).
 ├── Dockerfile               Two-stage build: Python converter + nginx-1.28 final image.
@@ -137,12 +136,7 @@ docker run --rm -p 3000:3000 expense-deductibility
 
 ### CSP
 
-Airbase enforces `script-src 'self'` (and a planned `style-src 'self'`). What that means:
-
-- ✅ External `.js` and `.css` files from same origin — fine.
-- ❌ Inline `<script>...</script>` blocks — banned.
-- ❌ Inline event handlers (`onclick="..."`) — banned. All listeners are attached via `addEventListener` in `app.js`.
-- ❌ CDN scripts — banned. Nothing external is loaded; all assets are same-origin.
+The Nginx response policy allows the Google tag and its GA4 collection endpoints while keeping other scripts same-origin. Inline scripts and inline event handlers remain blocked; listeners are attached via `addEventListener` in `app.js`.
 
 Reference: <https://docs.app.tc1.airbase.sg/explanation/security-csp/>
 
@@ -242,7 +236,6 @@ Important to keep — this tool reproduces IRAS guidance content but is not itse
 
 - iOS Safari zooms into form fields with font-size < 16px. The search input and select are both 16px to prevent this.
 - The browser's native `<input type="search">` clear button (`::-webkit-search-cancel-button`) is hidden via CSS so it doesn't conflict with our custom clear button.
-- The IRAS logo is 2400×2400 PNG. CSS scales it to 80px (mobile) / 96px (desktop) — renders crisply on retina because the source is large.
 - `prefers-reduced-motion` is respected — transitions are essentially disabled when set.
 
 ---
@@ -256,4 +249,3 @@ Important to keep — this tool reproduces IRAS guidance content but is not itse
 | [app.js](app.js) | All logic. Top-of-file comment block lists what's safe to edit. |
 | [convert.py](convert.py) | Converts `Deductibility.xlsx` → `data.json`. Runs at Docker build time. |
 | [Deductibility.xlsx](Deductibility.xlsx) | Source of truth. Only the `Deductibility` sheet is read by `convert.py`. |
-| [logo.png](logo.png) | IRAS logo, 2400×2400 RGBA, transparent background. |

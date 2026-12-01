@@ -1,5 +1,5 @@
 {
   "framework": "container",
-  "handle": "sbd-svcd/expense-checker",
+  "handle": "iras-sbd-csvc/expense-deductibility",
   "port": 3000
 }

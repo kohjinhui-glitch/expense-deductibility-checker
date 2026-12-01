@@ -78,6 +78,9 @@
   var currentSearchResults = [];    // results currently rendered in the dropdown
   var activeSearchIndex = -1;       // keyboard cursor in the search results
   var othersAnswers = [];            // null | true | false per condition
+  var lastTrackedOthersResult = null;
+  var searchTrackingTimeout = null;
+  var searchTrackingDelay = 1000;
 
   // ----- Tiny utilities -----------------------------------------------------
 
@@ -207,7 +210,7 @@
         btn.type = "button";
         btn.textContent = name;
         btn.addEventListener("click", function () {
-          applySelection(name);
+          applySelection(name, "quick_example");
         });
         chips.appendChild(btn);
       });
@@ -272,6 +275,7 @@
   function renderOthersChecklist() {
     clearChildren(dom.resultEl);
     othersAnswers = OTHERS_CONDITIONS.map(function () { return null; });
+    lastTrackedOthersResult = null;
 
     var crumb = document.createElement("p");
     crumb.className = "breadcrumb";
@@ -332,6 +336,7 @@
 
   function setOthersAnswer(idx, answer) {
     othersAnswers[idx] = answer;
+    window.trackQuestionnaireAnswer(idx + 1, answer ? "yes" : "no");
 
     var item = document.getElementById("checklist-item-" + idx);
     if (!item) return;
@@ -386,6 +391,12 @@
       : "This expense is not deductible. Business expenses are deductible only when they are 'wholly and exclusively incurred in the production of income', meaning every condition must be met. As not all conditions are satisfied, this expense cannot be deducted.";
     resultCard.appendChild(body);
 
+    var resultValue = allYes ? "deductible" : "not_deductible";
+    if (lastTrackedOthersResult !== resultValue) {
+      window.trackQuestionnaireResult(resultValue);
+      lastTrackedOthersResult = resultValue;
+    }
+
     // Only auto-scroll the first time the card appears, so toggling answers
     // afterwards (Yes↔No to compare) doesn't yank the page.
     if (firstReveal) {
@@ -421,11 +432,12 @@
 
   // ----- Selection orchestration --------------------------------------------
 
-  function applySelection(name) {
+  function applySelection(name, selectionMethod) {
     if (name === OTHERS_OPTION_VALUE || name === CONFIG.othersLabel) {
       dom.categorySelect.value = OTHERS_OPTION_VALUE;
       renderOthersChecklist();
       updateHash(OTHERS_OPTION_VALUE);
+      if (selectionMethod) window.trackFilterSelection(OTHERS_OPTION_LABEL, selectionMethod);
       return;
     }
 
@@ -441,9 +453,11 @@
     dom.categorySelect.value = name;
     renderResult(entry);
     updateHash(name);
+    if (selectionMethod) window.trackFilterSelection(name, selectionMethod);
   }
 
   function resetAll() {
+    window.clearTimeout(searchTrackingTimeout);
     dom.categorySelect.value = "";
     dom.searchInput.value = "";
     hideSearchResults();
@@ -560,7 +574,7 @@
   }
 
   function commitSearchSelection(entry) {
-    applySelection(entry.name);
+    applySelection(entry.name, "search_suggestion");
     dom.searchInput.value = "";
     dom.clearSearchBtn.hidden = true;
     hideSearchResults();
@@ -604,9 +618,9 @@
       }
       return;
     }
-    if (h.exp === OTHERS_OPTION_VALUE || h.exp === CONFIG.othersLabel) { applySelection(OTHERS_OPTION_VALUE); return; }
+    if (h.exp === OTHERS_OPTION_VALUE || h.exp === CONFIG.othersLabel) { applySelection(OTHERS_OPTION_VALUE, "deep_link"); return; }
     if (!entriesByName.has(h.exp)) return;
-    applySelection(h.exp);
+    applySelection(h.exp, "deep_link");
   }
 
   // ----- Data load + validation ---------------------------------------------
@@ -723,11 +737,25 @@
       updateHash("");
       return;
     }
-    applySelection(name);
+    applySelection(name, "browse_dropdown");
+  }
+
+  function scheduleNoResultSearchTracking(query) {
+    window.clearTimeout(searchTrackingTimeout);
+
+    var searchTerm = String(query || "").trim();
+    if (!searchTerm) return;
+
+    searchTrackingTimeout = window.setTimeout(function () {
+      if (searchEntries(searchTerm).length === 0) {
+        window.trackNoResultSearch(searchTerm);
+      }
+    }, searchTrackingDelay);
   }
 
   function onSearchInput() {
     var q = dom.searchInput.value || "";
+    scheduleNoResultSearchTracking(q);
     dom.clearSearchBtn.hidden = q.length === 0;
     if (!q.trim()) { hideSearchResults(); return; }
 
@@ -778,6 +806,7 @@
   }
 
   function onClearSearchClick() {
+    window.clearTimeout(searchTrackingTimeout);
     dom.searchInput.value = "";
     dom.clearSearchBtn.hidden = true;
     hideSearchResults();

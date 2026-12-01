@@ -87,14 +87,6 @@ body {
   margin-bottom: 24px;
 }
 
-.logo {
-  display: block;
-  width: auto;
-  height: 80px;
-  margin: 0 0 20px;
-  user-select: none;
-}
-
 .eyebrow {
   margin: 0 0 6px;
   font-size: 0.75rem;
@@ -816,11 +808,6 @@ body {
 
   .page-header {
     margin-bottom: 28px;
-  }
-
-  .logo {
-    height: 96px;
-    margin-bottom: 24px;
   }
 
   .page-header h1 {

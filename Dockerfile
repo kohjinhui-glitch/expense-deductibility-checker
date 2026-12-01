@@ -36,7 +36,7 @@ RUN python3 convert.py
 FROM gdssingapore/airbase:nginx-1.28
 
 # Site assets.
-COPY --chown=app:app index.html app.js styles.css logo.png \
+COPY --chown=app:app index.html app.js analytics.js styles.css \
      /usr/share/nginx/html/
 
 # JSON data file produced by the converter stage.
